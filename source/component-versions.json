@@ -1592,9 +1592,14 @@
   ]
  },
  "sinajee": {
-  "hash": "efffed79fa1c5801a49a55b2b95ce216ab90a5454b894f72003e0102f2147724",
-  "file": "Sinajee-2027.01.02-v2.js",
+  "hash": "64458b8c3216e6de0b816d8619650d920d9427d98f59e2566131c324efd46b88",
+  "file": "Sinajee-2027.01.02-v3.js",
   "history": [
+   {
+    "v": "2027.01.02 v3",
+    "at": "2027-01-02T22:48",
+    "line": "Save to OneDrive removed: the button, its screen, the OneDrive icon and the server routes behind it are gone from Weir"
+   },
    {
     "v": "2027.01.02 v2",
     "at": "2027-01-02T22:22",

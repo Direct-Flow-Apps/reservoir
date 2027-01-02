@@ -319,7 +319,7 @@ const TOOLBOX_TOOLS = [
 ];
 // WEIR ICON LIBRARY: every icon Weir uses, one SVG file each in source/Weir Icons, keyed by file name without .svg. Shown by the Weir Icon Library row of the Toolbox. The picture logos sit under their own subheader.
 const WEIR_ICON_NAMES = Object.keys(WEIR_ICON_FILES).sort((x, y) => x.localeCompare(y, "en-AU", { sensitivity: "base" }));
-const WEIR_ICON_LOGOS = ["AroFlo", "OneDrive", "Weir", "Weir Mail", "WeirFix"];
+const WEIR_ICON_LOGOS = ["AroFlo", "Weir", "Weir Mail", "WeirFix"];
 // One Weir icon, drawn from its file exactly as saved.
 const weirIcon = (name) => {
   const m = /^<svg([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(WEIR_ICON_FILES[name]);
@@ -330,7 +330,7 @@ const weirIcon = (name) => {
 const ICON_SECTIONS = [
   ["Avatars", ["Andrew", "Andrey", "Chad", "Hamish", "Mark", "Mitch", "Tayler", "Tyler", "Zac"]],
   ["Safety", ["FireSafety", "FirstAid", "Hazard", "PPEBag1", "PPEBag2", "PPEBag3", "PPEBag4", "TestTag"]],
-  ["Logos", ["AroFlo", "Burnetts", "Cloudflare", "DFP", "ElevenLabs", "Geoscape", "GitHub", "Microsoft", "NAB", "OneDrive", "OpenMeteo", "Redbark", "Reece", "Reservoir Logo", "Reservoir Frontline Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "Traccar", "VBA", "WorkSafe", "Xero"]]
+  ["Logos", ["AroFlo", "Burnetts", "Cloudflare", "DFP", "ElevenLabs", "Geoscape", "GitHub", "Microsoft", "NAB", "OpenMeteo", "Redbark", "Reece", "Reservoir Logo", "Reservoir Frontline Logo", "Samios", "Sinajee logo", "Teleca", "Tradelink", "Traccar", "VBA", "WorkSafe", "Xero"]]
 ];
 
 // One card: the heading with its icon, then its lines. A line holds one or more cells side by side (a small accent label over its text, and a note under it) and, at its right end, an optional button.

@@ -379,21 +379,6 @@ async function driveMeta(env, id) {
   return m;
 }
 
-const MAIL_JOBS_SEGS = ["Client Records", "New Jobs"];
-// The files and folders inside one SharePoint folder, or null when the folder is not there.
-async function folderChildren(env, segs) {
-  const out = [];
-  let next = `/sites/${siteId(env)}/drive/root:/${pathOf(segs)}:/children?$top=999&$select=id,name,size,file,folder,lastModifiedDateTime`;
-  for (let n = 0; next && n < 10; n++) {
-    const r = await graphFetch(env, next);
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error("folder list " + r.status);
-    const j = await r.json();
-    out.push(...(j.value || []));
-    next = j["@odata.nextLink"] || "";
-  }
-  return out;
-}
 // ---- Header Text: card headlines Tayler and Andrey have edited. Kept in Development / Header Text / headers.json. ----
 const HEADS_SEGS = ["Development", "Header Text"];
 let headsCache = { at: 0, map: null };
@@ -1033,7 +1018,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w132";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w133";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -7035,34 +7020,6 @@ async function mailRoutes(request, env, user, url) {
       if (["send", "reply", "replyall", "forward", "savedraft"].includes(act)) await mailEmbedLogo(env, body);
       const done = (r) => r.ok ? reply(env, 200, { ok: true, worker: WORKER_BUILD }) : reply(env, 200, { ok: false, error: mailWhy(r, true), worker: WORKER_BUILD });
       // Writing check on Send (Tayler only for now). Own rules for capitals and full stops, then LanguageTool's free public service in Australian English. If LanguageTool cannot be reached the email is allowed through.
-      // Save to OneDrive: list the job folders under Client Records / New Jobs, and save a message's attachments loose into one of them (made if it is new).
-      if (act === "spwhere") {
-        const kids = (await folderChildren(env, MAIL_JOBS_SEGS)) || [];
-        return reply(env, 200, { ok: true, folders: kids.filter((x) => x.folder).map((x) => x.name).sort((x, y) => x.localeCompare(y, "en", { numeric: true })), worker: WORKER_BUILD });
-      }
-      if (act === "spsave") {
-        const folder = cleanName(body && body.folder);
-        const ids = Array.isArray(body && body.atts) ? body.atts.map(mailId).filter(Boolean).slice(0, 40) : [];
-        if (!folder || !msg || !ids.length) return reply(env, 200, { ok: false, error: "A folder name is needed.", worker: WORKER_BUILD });
-        const saved = [], failed = [];
-        let skipped = 0;
-        for (const aid of ids) {
-          try {
-            const r = await graphFetch(env, `/users/${encodeURIComponent(addr)}/messages/${encodeURIComponent(msg)}/attachments/${encodeURIComponent(aid)}`);
-            if (!r.ok) throw new Error("read " + r.status);
-            const att = await r.json();
-            if (!att.contentBytes) throw new Error("no content");
-            const bin = atob(att.contentBytes), bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const fname = cleanName(att.name || "attachment") || "attachment";
-            const ex = await graphFetch(env, `/sites/${siteId(env)}/drive/root:/${pathOf([...MAIL_JOBS_SEGS, folder, fname])}?select=id`);
-            if (ex.ok) { skipped++; continue; }
-            await uploadToSharePoint(env, [...MAIL_JOBS_SEGS, folder], fname, bytes, att.contentType, false);
-            saved.push(att.name);
-          } catch (e) { failed.push(String(e && e.message || e).slice(0, 60)); }
-        }
-        return reply(env, 200, { ok: saved.length > 0 || (skipped > 0 && !failed.length), saved: saved.length, skipped, failed, folder, error: saved.length || (skipped && !failed.length) ? "" : "The files were not saved (" + failed.join(", ") + ").", worker: WORKER_BUILD });
-      }
       if (act === "fixlines" || act === "aiusage") {
         // Writing fix on Cloudflare's own AI (free daily allowance). It only corrects spelling, grammar, punctuation and capital letters, never the words. Every call is counted so the Development screen can show the real Neuron use.
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_usage (day TEXT PRIMARY KEY, calls INTEGER DEFAULT 0, tin INTEGER DEFAULT 0, tout INTEGER DEFAULT 0, neurons REAL DEFAULT 0)").run();

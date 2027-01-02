@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  "name": "weir-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-08",
+  "placement": { "mode": "smart" },
+  "workers_dev": true,
+  "keep_vars": true,
+  "vars": {
+    "TENANT_ID": "95fa685c-466b-4dd2-9b1a-7cdb1f8b3c36",
+    "CLIENT_ID": "508fa949-c2c2-4c9e-898b-e8307bb21612",
+    "ALLOWED_ORIGIN": "https://weir.directflow.com.au",
+    "API_ORIGIN": "https://weir-api.directflow.workers.dev",
+    "MAIL_JOBS": "0"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "weir", "database_id": "3aa518b0-4648-4ed9-b86b-1b3ee1f2bea8" }],
+  "r2_buckets": [{ "binding": "MAILSTORE", "bucket_name": "weir-mail" }],
+  "ai": { "binding": "AI" },
+  "images": { "binding": "IMAGES" },
+  "triggers": { "crons": ["*/30 * * * *", "*/5 * * * *", "* * * * *"] }
+}

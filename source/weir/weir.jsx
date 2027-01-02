@@ -23,7 +23,7 @@
 // 18. MAIL: SMALL PIECES. The buttons, cards, notes and helpers the mail screens are built from.
 // 19. MAIL: CATEGORIES. The coloured categories on an email: showing them, choosing them and managing the list.
 // 20. MAIL: CONTACTS. Contacts for each mailbox: looking a sender up, the contact card, the contacts list and approving new senders.
-// 21. MAIL: ATTACHMENTS. Showing, opening, dragging out and saving attachments, the zip of them all, OneDrive and AroFlo.
+// 21. MAIL: ATTACHMENTS. Showing, opening, dragging out and saving attachments, the zip of them all, and AroFlo.
 // 22. MAIL: VOICEMAIL. Voicemail emails: spotting one, its caller and length, and the card that plays it.
 // 23. MAIL: NOTES AND URGENT. The note on an email and its icon, and what makes an email urgent.
 // 24. MAIL: THE FRAME. The columns, the folder rail, the email rows, the search and sort, and the right click menus.
@@ -181,8 +181,6 @@ function L_AroA({ size }) {
   return jsx("img", { alt: "", src: AROFLO_LOGO, style: { width: (size || 17) + 7, height: (size || 17) + 7, borderRadius: 5, display: "block" } });
 }
 
-// The OneDrive logo on the save attachments button: four overlapping blue clouds.
-const OneDriveLogo = ({ size = 20 }) => jsx(IC.OneDrive, { size: size + 6, style: { display: "block", flexShrink: 0, margin: -3 } });
 
 // =====================================================================================================
 // 4. THE SERVER. The one way Weir talks to the Worker, and the AroFlo calls that go through it.
@@ -2402,7 +2400,7 @@ function MxApprovals({ onClose, onBack }) {
 }
 
 // =====================================================================================================
-// 21. MAIL: ATTACHMENTS. Showing, opening, dragging out and saving attachments, the zip of them all, OneDrive and AroFlo.
+// 21. MAIL: ATTACHMENTS. Showing, opening, dragging out and saving attachments, the zip of them all, and AroFlo.
 // =====================================================================================================
 
 // A document icon in the same shape as the PDF one, coloured and labelled by what the file is.
@@ -2529,35 +2527,6 @@ function mxZip(files) {
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
-}
-
-// Save to OneDrive: the attachments go into a folder under Reservoir Documents, Client Records, New Jobs. The folders already there are listed so a second email for the same job can be put in the same one.
-function MxSaveOneDrive({ box, msgId, atts, onClose }) {
-  const [folders, setFolders] = useState(null);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [done, setDone] = useState(false);
-  useEffect(() => { let live = true; mailApi.act("spwhere", { id: box }).then((r) => { if (live) setFolders(r && r.ok ? r.folders || [] : []); }).catch(() => { if (live) setFolders([]); }); return () => { live = false; }; }, []);
-  const save = () => {
-    if (!name.trim() || busy) return;
-    setBusy(true); setMsg("");
-    mailApi.act("spsave", { id: box, msg: msgId, atts: atts.map((a) => a.id), folder: name.trim() }).then((r) => {
-      setBusy(false);
-      if (r && r.ok) { setDone(true); setMsg(`${r.saved} file${r.saved === 1 ? "" : "s"} saved to New Jobs, ${r.folder}.` + (r.skipped ? ` ${r.skipped} already there, not saved again.` : "") + (r.failed && r.failed.length ? ` Not saved: ${r.failed.join(", ")}.` : "")); }
-      else setMsg((r && r.error) || "The files were not saved.");
-    }).catch((e) => { setBusy(false); setMsg(mxWhy(e)); });
-  };
-  const inp = { width: "100%", boxSizing: "border-box", height: 40, borderRadius: 7, border: `1px solid ${RXD.pale}`, padding: "0 12px", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, backgroundColor: "#fff", outline: "none" };
-  const dlg = jsx("div", { style: { position: "fixed", inset: 0, zIndex: 80 }, children: jsx(Popup, { head: "Save to OneDrive", onDismiss: busy ? void 0 : onClose, action: done ? { headline: "Ready to *Continue*", aria: "Close", onClick: onClose } : { headline: "Ready to *Save*", aria: "Save", onClick: save, disabled: !name.trim() || busy }, children: [
-    jsx("div", { style: { fontSize: 12, color: RXD.ink, lineHeight: 1.3 }, children: "Reservoir Documents / Client Records / New Jobs" }, "p"),
-    !done && folders === null ? jsx("div", { style: { fontSize: 12, color: RXD.ink }, children: "Looking at New Jobs" }, "l") : null,
-    !done && folders && folders.length ? jsx("div", { style: { display: "flex", flexDirection: "column", maxHeight: 170, overflowY: "auto", border: `1px solid ${RXD.pale}`, borderRadius: 7 }, children: folders.map((f) => jsx("button", { type: "button", onClick: () => setName(f), style: { textAlign: "left", border: 0, margin: 0, padding: "9px 12px", fontFamily: ALLER_FONT, fontSize: 13.5, color: RXD.ink, cursor: "pointer", backgroundColor: name === f ? "#EBEBEB" : "transparent" }, children: f }, f)) }, "f") : null,
-    !done ? jsx("input", { autoFocus: true, "aria-label": "Folder name", placeholder: "Folder name, for example 11 Woolamai", value: name, onChange: (e) => setName(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") save(); }, style: inp }, "n") : null,
-    busy ? jsx("div", { style: { fontSize: 12, color: RXD.ink }, children: "Saving" }, "b") : null,
-    msg ? jsx("div", { style: { fontSize: 12.5, color: done ? RXD.ink : DANGER_RED, lineHeight: 1.35, whiteSpace: "pre-wrap" }, children: msg }, "m") : null
-  ] }) });
-  return createPortal(dlg, document.body);
 }
 
 // Opens a file that is waiting to be sent: pictures and PDFs in a window of their own, anything else is saved to the computer. It can be opened again as often as needed.
@@ -3406,7 +3375,6 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
   const phone = !useDesktop() && !pane;
   const [more, setMore] = useState(false);
   const [logoOpen, setLogoOpen] = useState(false);
-  const [odOpen, setOdOpen] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   // The actions for the open email. On a wide screen they sit in the header; on a narrow one they drop down under the options button (drop), where every button takes the plain white look with a shadow.
   const options = (drop) => ok ? [
@@ -3469,10 +3437,8 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
       ] }),
       allVm ? null : jsxs("div", { style: { display: "flex", gap: 6, flexShrink: 0 }, children: [
       jsx("button", { type: "button", "aria-label": res.attachments.length > 1 ? "Download all attachments as one zip" : "Download attachment", title: res.attachments.length > 1 ? "Download all as one zip" : "Download", disabled: zipBusy, onClick: async () => { setErr(""); if (res.attachments.length === 1) { mailApi.attachment(box, msgId, res.attachments[0]).catch((e) => setErr(mxWhy(e))); return; } setZipBusy(true); try { const files = []; for (const a of res.attachments) files.push({ name: a.name, data: new Uint8Array(await (await mailApi.attachmentBlob(box, msgId, a)).arrayBuffer()) }); const href = URL.createObjectURL(mxZip(files)); const link = document.createElement("a"); link.href = href; link.download = (String(res.subject || "Attachments").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Attachments") + ".zip"; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(href), 60000); } catch (e) { setErr(mxWhy(e)); } setZipBusy(false); }, style: MX_SQUARE_BTN, children: jsx(IC.Download, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }) }, "dl"),
-      jsx("button", { type: "button", "aria-label": "Save attachments to OneDrive", title: "Save to OneDrive", onClick: () => setOdOpen(true), style: MX_SQUARE_BTN, children: jsx(OneDriveLogo, { size: 20 }) }, "od")
       ] })
     ] }) }, "files"),
-    odOpen && res && res.attachments && res.attachments.length ? jsx(MxSaveOneDrive, { box, msgId, atts: res.attachments, onClose: () => setOdOpen(false) }, "odp") : null,
     ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body, sigHide, sigPic), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
 
   ] });

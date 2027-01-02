@@ -1,4 +1,5 @@
-// Reservoir-Core-2027.01.02-v4
+// Reservoir-Core-2027.01.02-v5
+// log Reservoir-Core-2027.01.02-v5: Save to OneDrive removed: the button, its screen, the OneDrive icon and the server routes behind it are gone from Weir
 // log Reservoir-Core-2027.01.02-v4: Reservoir Central reads Reservoir everywhere
 // log Reservoir-Core-2027.01.02-v3: Sign in screens read Reservoir, not Reservoir Central
 // log Reservoir-Core-2027.01.02-v2: Top bar reads Reservoir again
@@ -6839,9 +6840,6 @@ export var mailApi = {
 
 // The email signature every new mail, reply and forward starts with: name, phone and title on the left, the logo on the right, the disclaimer under. Built from the signed in person's profile.
 export var MAIL_ME = { name: "", fullName: "", preferredName: "", title: "", mobile: "", email: "" };
-
-// OneDrive logo: only the Weir save attachments button uses it. The OneDrive file in source/Reservoir Icons, four overlapping blue clouds.
-export const OneDriveLogo = ({ size = 20 }) => jsx(iconLibrary("OneDrive"), { size: size + 6, style: { display: "block", flexShrink: 0, margin: -3 } });
 
 // The global send icon (Bootstrap send, paper plane). Always DFP orange, sits top right of the card that holds what is being sent. Back arrow is Cancel.
 const BsSendBase = bsIcon([{"d": "M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576zm6.787-8.201L1.591 6.602l4.339 2.76z"}], [0, 0, 16, 16]);

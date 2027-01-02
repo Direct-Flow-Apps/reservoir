@@ -1,4 +1,5 @@
-// sinajee-Weir-2027.01.02-v1
+// sinajee-Weir-2027.01.02-v2
+// log sinajee-Weir-2027.01.02-v2: Save to OneDrive removed: the button, its screen, the OneDrive icon and the server routes behind it are gone from Weir
 // log sinajee-Weir-2027.01.02-v1: Reservoir Central reads Reservoir everywhere
 // log sinajee-Weir-2027.01.01-v1: Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar
 // log sinajee-Weir-2026.12.31-v2: Old Weir mail: all old Weir mail code moved from sinajee-Core into its own section at the bottom of Reservoir Core; Startup: cache clear and date picker moved into Reservoir Core
@@ -49,7 +50,7 @@ import { createPortal as rxCreatePortal } from "react-dom";
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { ArrowUpDown as L_Sort, RefreshCw as L_Refresh, ShieldAlert as L_ShieldAlert, ShieldCheck as L_ShieldCheck, LockOpen as L_LockOpen, FolderPlus as L_FolderPlus, FolderOutput as L_FolderOut, CheckCheck as L_CheckCheck, MailX as L_MailX, Folder as L_Folder, FolderOpen as L_FolderOpen, HardDrive as L_HardDrive, File as L_File, Send as L_SendPlane, Reply as L_Reply, ReplyAll as L_ReplyAll, Forward as L_Forward, FolderInput as L_FolderInput, Archive as L_Archive, ArchiveRestore as L_ArchiveRestore, Settings as L_Cog, Flag as L_Flag, Tag as L_Tag, Contact as L_Contact, Camera as L_Camera, Download as L_Download, ChevronUp as L_ChevronUp, ChevronDown as L_ChevronDown, Check as L_Check, ChevronsUpDown as L_ChevronsUpDown, ChevronsDown as L_ChevronsDown, ChevronsLeft as L_ChevronsLeft, ChevronsRight as L_ChevronsRight, ChevronsUp as L_ChevronsUp, Search as L_Search, CloudUpload as L_CloudUpload, FolderCheck as L_FolderCheck, CalendarDays as L_CalendarDays, Clock as L_Clock, Zap as L_Zap, ExternalLink as L_ExternalLink, ReceiptText as L_ReceiptText, FileText as L_FileText, ListTodo as L_ListTodo, SquarePlus as L_SquarePlus, Share2 as L_Share2, Upload as L_Upload, Volume2 as L_Volume2, Pause as L_Pause, Square as L_Stop, Play as L_Play, ChevronLeft as L_ChevronLeft, ChevronRight as L_ChevronRight, BellOff as L_BellOff, StickyNote as L_StickyNote, FlagOff as L_FlagOff, Plus as L_Plus, Paperclip as L_Paperclip, Save as L_Save, Bold as L_Bold, Link2 as L_Link2, SquarePen as L_SquarePen, Trash2 as L_Trash2, LogOut as L_LogOut, Menu as L_Menu, Minus as L_Minus, X as L_X, Italic as L_Italic, Underline as L_Underline, Strikethrough as L_Strike, List as L_List, ListOrdered as L_ListOrdered, IndentIncrease as L_IndentIn, IndentDecrease as L_IndentOut, Palette as L_Palette, Highlighter as L_Highlighter, AlignLeft as L_AlignL, AlignCenter as L_AlignC, AlignRight as L_AlignR, RemoveFormatting as L_ClearFmt, Sparkles as L_Sparkles, Blocks as L_Blocks, Shovel as L_Shovel, FlaskConical as L_Flask, Box as L_Box } from "lucide-react";
 import { hasAccess, ALLER_FONT, APP_VERSION, C, DANGER_RED, FLEET_API_URL, ICON, MAIL_ME, PREVIEW_BYPASS_AUTH, PUSH_B64, SEED_USER_NAME, SIGNED_IN_AS, TYPE, getApiToken, jsx, jsxs, mailApi, mailPhotos, profileApi, pushRegistration, pushSupported, rsvFront, rsvStart, useDesktop, weirUpdateNow, arofloApi, mxLoadImg } from "./Reservoir Core.jsx";
-import { BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, CARD_GAP, DEV_GREEN, DIALOG, DialogFrame, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MX_IMG_RE, MX_URGENT_BG, MxFileIcon, MxThumb, OneDriveLogo, PUSH_MODE_LABELS, RXD, SCREEN_COL, WEIRFIX_LOGO, mxFitRef, useChrome } from "./Reservoir Core.jsx";
+import { BsArchiveI, BsArrowRepeatI, BsAt, BsCopy, BsDraftI, BsEnvelope, BsEnvelopeOpen, BsFolderI, BsInboxI, BsPaperclip, BsPencilSquare, BsPersonAdd, BsReply, BsSearch, BsSend, BsSendI, BsShieldExclI, BsShieldFillCheck, BsTrash3, BsTrashI, CARD_GAP, DEV_GREEN, DIALOG, DialogFrame, ICON_BG_STYLE, L_AroA, MAIL_LABELS, MX_IMG_RE, MX_URGENT_BG, MxFileIcon, MxThumb, PUSH_MODE_LABELS, RXD, SCREEN_COL, WEIRFIX_LOGO, mxFitRef, useChrome } from "./Reservoir Core.jsx";
 import { fmtPhone } from "./Reservoir Core.jsx";
 import { RSV } from "./Reservoir Core.jsx";
 
@@ -1809,35 +1810,6 @@ function mxZip(files) {
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
 }
 
-// Save to OneDrive: the attachments go into a folder under Reservoir Documents, Client Records, New Jobs. The folders already there are listed so a second email for the same job can be put in the same one.
-function MxSaveOneDrive({ box, msgId, atts, onClose }) {
-  const [folders, setFolders] = useState(null);
-  const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [done, setDone] = useState(false);
-  useEffect(() => { let live = true; mailApi.act("spwhere", { id: box }).then((r) => { if (live) setFolders(r && r.ok ? r.folders || [] : []); }).catch(() => { if (live) setFolders([]); }); return () => { live = false; }; }, []);
-  const save = () => {
-    if (!name.trim() || busy) return;
-    setBusy(true); setMsg("");
-    mailApi.act("spsave", { id: box, msg: msgId, atts: atts.map((a) => a.id), folder: name.trim() }).then((r) => {
-      setBusy(false);
-      if (r && r.ok) { setDone(true); setMsg(`${r.saved} file${r.saved === 1 ? "" : "s"} saved to New Jobs, ${r.folder}.` + (r.skipped ? ` ${r.skipped} already there, not saved again.` : "") + (r.failed && r.failed.length ? ` Not saved: ${r.failed.join(", ")}.` : "")); }
-      else setMsg((r && r.error) || "The files were not saved.");
-    }).catch((e) => { setBusy(false); setMsg(String(e && e.message || e).slice(0, 200)); });
-  };
-  const inp = { width: "100%", boxSizing: "border-box", height: 40, borderRadius: 7, border: `1px solid ${RXD.pale}`, padding: "0 12px", fontFamily: ALLER_FONT, fontSize: 14, color: RXD.ink, backgroundColor: "#fff", outline: "none" };
-  const dlg = jsx("div", { style: { position: "fixed", inset: 0, zIndex: 80 }, children: jsx(DialogFrame, { head: "Save to OneDrive", onDismiss: busy ? void 0 : onClose, buttons: done ? [{ label: "Close", Icon: L_Check, color: RXD.orange, onClick: onClose }] : [{ label: "Cancel", onClick: onClose, disabled: busy }, { label: "Save", onClick: save, disabled: !name.trim() || busy }], children: [
-    jsx("div", { style: { fontSize: 12, color: RXD.ink, lineHeight: 1.3 }, children: "Reservoir Documents / Client Records / New Jobs" }, "p"),
-    !done && folders === null ? jsx("div", { style: { fontSize: 12, color: RXD.ink }, children: "Looking at New Jobs" }, "l") : null,
-    !done && folders && folders.length ? jsx("div", { style: { display: "flex", flexDirection: "column", maxHeight: 170, overflowY: "auto", border: `1px solid ${RXD.pale}`, borderRadius: 7 }, children: folders.map((f) => jsx("button", { type: "button", onClick: () => setName(f), style: { textAlign: "left", border: 0, margin: 0, padding: "9px 12px", fontFamily: ALLER_FONT, fontSize: 13.5, color: RXD.ink, cursor: "pointer", backgroundColor: name === f ? "#EBEBEB" : "transparent" }, children: f }, f)) }, "f") : null,
-    !done ? jsx("input", { autoFocus: true, "aria-label": "Folder name", placeholder: "Folder name, for example 11 Woolamai", value: name, onChange: (e) => setName(e.target.value), onKeyDown: (e) => { if (e.key === "Enter") save(); }, style: inp }, "n") : null,
-    busy ? jsx("div", { style: { fontSize: 12, color: RXD.ink }, children: "Saving" }, "b") : null,
-    msg ? jsx("div", { style: { fontSize: 12.5, color: done ? RXD.ink : DANGER_RED, lineHeight: 1.35, whiteSpace: "pre-wrap" }, children: msg }, "m") : null
-  ] }) });
-  return rxCreatePortal(dlg, document.body);
-}
-
 function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose, onOpenOther, onNewContact, showReps, pane, listed, popup }) {
   const openMail = (h) => { const u = String(h).replace(/^mailto:/i, ""); const i = u.indexOf("?"); const a = i < 0 ? u : u.slice(0, i); const q = new URLSearchParams(i < 0 ? "" : u.slice(i + 1)); let to = a; try { to = decodeURIComponent(a); } catch (x) {} onCompose("new", null, { to, cc: q.get("cc") || "", subject: q.get("subject") || "", text: q.get("body") || "" }); };
   const [res, setRes] = useState(null);
@@ -1994,7 +1966,6 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
   const phone = !useDesktop() && !pane;
   const [more, setMore] = useState(false);
   const [logoOpen, setLogoOpen] = useState(false);
-  const [odOpen, setOdOpen] = useState(false);
   const [attOpen, setAttOpen] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const optItems = ok ? [
@@ -2065,10 +2036,8 @@ function MailMessage({ box, msgId, folder, targets, onBack, onChanged, onCompose
       ] }),
       res.attachments.every((a) => mxIsVm(res.from && res.from.address, res.subject) && (/\.wav$/i.test(String(a.name || "")) || /^audio\//i.test(String(a.type || "")))) ? null : jsxs("div", { style: { display: "flex", gap: 6, flexShrink: 0 }, children: [
       jsx("button", { type: "button", "aria-label": res.attachments.length > 1 ? "Download all attachments as one zip" : "Download attachment", title: res.attachments.length > 1 ? "Download all as one zip" : "Download", disabled: zipBusy, onClick: async () => { setErr(""); if (res.attachments.length === 1) { mailApi.attachment(box, msgId, res.attachments[0]).catch((e) => setErr(String(e && e.message || e).slice(0, 200))); return; } setZipBusy(true); try { const files = []; for (const a of res.attachments) files.push({ name: a.name, data: new Uint8Array(await (await mailApi.attachmentBlob(box, msgId, a)).arrayBuffer()) }); const href = URL.createObjectURL(mxZip(files)); const link = document.createElement("a"); link.href = href; link.download = (String(res.subject || "Attachments").replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Attachments") + ".zip"; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(href), 60000); } catch (e) { setErr(String(e && e.message || e).slice(0, 200)); } setZipBusy(false); }, style: { display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, padding: 0, margin: 0, flexShrink: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", cursor: "pointer" }, children: jsx(L_Download, { size: 18, strokeWidth: ICON.stroke, color: MX.ink }) }, "dl"),
-      jsx("button", { type: "button", "aria-label": "Save attachments to OneDrive", title: "Save to OneDrive", onClick: () => setOdOpen(true), style: { display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, padding: 0, margin: 0, flexShrink: 0, borderRadius: 10, border: "1px solid #434343", backgroundColor: "#fff", cursor: "pointer" }, children: jsx(OneDriveLogo, { size: 20 }) }, "od")
       ] })
     ] }) }, "files"),
-    odOpen && res && res.attachments && res.attachments.length ? jsx(MxSaveOneDrive, { box, msgId, atts: res.attachments, onClose: () => setOdOpen(false) }, "odp") : null,
     ok && jsx(MxCard, { style: { marginTop: 0, padding: 0, overflow: "hidden" }, children: res.html ? jsx("div", { style: { width: "100%", height: Math.ceil(frame.h * frame.k), overflowX: "auto", overflowY: "hidden" }, children: jsx("iframe", { title: "Email", sandbox: "allow-same-origin allow-popups allow-popups-to-escape-sandbox", referrerPolicy: "no-referrer", srcDoc: mailFrameDoc(res.body, sigHide, sigPic), onLoad: fit, scrolling: "no", style: { display: "block", width: frame.w ? frame.w : "100%", height: frame.h, border: 0, backgroundColor: "#fff", transform: frame.k < 1 ? `scale(${frame.k})` : "none", transformOrigin: "0 0" } }) }) : jsx("div", { "data-rx-read": "1", style: { padding: "18px 18px", whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: 14.5, lineHeight: 1.6, color: "#2A2224" }, children: res.body || "This email has no text." }) }, "body"),
 
   ] });
