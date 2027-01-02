@@ -1,4 +1,5 @@
-// sinajee-Weir-2027.01.01-v1
+// sinajee-Weir-2027.01.02-v1
+// log sinajee-Weir-2027.01.02-v1: Reservoir Central reads Reservoir everywhere
 // log sinajee-Weir-2027.01.01-v1: Reservoir renamed Reservoir Central, On-Site renamed Reservoir Frontline, Central logo in the top bar
 // log sinajee-Weir-2026.12.31-v2: Old Weir mail: all old Weir mail code moved from sinajee-Core into its own section at the bottom of Reservoir Core; Startup: cache clear and date picker moved into Reservoir Core
 // log sinajee-Weir-2026.12.31-v1: Old home screens removed: the Team Home Screen and the Personal Home file are deleted, a computer now opens the Email Box, and unused old code and the sample receipt are gone
@@ -1027,7 +1028,7 @@ function MxMicrosoftLog({ state, onClose, onBack }) {
       jsx("div", { style: { fontSize: 17, fontWeight: 700 }, children: "Microsoft Log" }),
       jsx(MxCircle, { Icon: L_X, aria: "Back to settings", onClick: onBack })
     ] }),
-    jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir Central made to Microsoft in the minute before, on the server that handled it." }),
+    jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir made to Microsoft in the minute before, on the server that handled it." }),
     rows && rows.length ? jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }, children: [
       jsx("button", { type: "button", onClick: doCopy, style: tb, children: "Copy Log" }),
       jsx("button", { type: "button", onClick: doSave, style: tb, children: "Save As Text File" }),

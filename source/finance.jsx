@@ -399,7 +399,7 @@ function SxReimbAdd({ onCancel, onDone }) {
         jsx("span", { className: "xdtxt" + (cur.date ? "" : " ph"), children: cur.date ? fmtDMY(parseISO(cur.date)) : "Select Date" }),
         jsx(SxCal, { className: "xdico", strokeWidth: 1.4 })
       ] })) : null,
-      cur ? text("Reference", "reference", { placeholder: "Blank uses Reservoir Central's number" }) : null,
+      cur ? text("Reference", "reference", { placeholder: "Blank uses Reservoir's number" }) : null,
       cur ? text("Amount", "amount", { money: true, placeholder: "$0.00" }) : null,
       cur ? text("GST", "gst", { money: true, placeholder: "$0.00" }) : null,
       cur ? text("Description", "description", { cls: "xrmfull" }) : null,

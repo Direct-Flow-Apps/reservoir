@@ -1,6 +1,6 @@
 {
-  "name": "Reservoir Central",
-  "short_name": "Reservoir Central",
+  "name": "Reservoir",
+  "short_name": "Reservoir",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

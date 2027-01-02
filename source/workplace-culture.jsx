@@ -861,7 +861,7 @@ function CultureDashboard({ nav, bell, onAvatar, profilesApi, onChanged, onHolid
     setDocProb("");
     try {
       const j = await (await polFetch(`/api/staffdocs/${encodeURIComponent(d.id)}`, { method: "DELETE" })).json();
-      if (j && j.fileRemoved === false) setDocProb("The document is removed from Reservoir Central, but its file is still in the SharePoint folder.");
+      if (j && j.fileRemoved === false) setDocProb("The document is removed from Reservoir, but its file is still in the SharePoint folder.");
       setDocs((l) => l.filter((x) => x.id !== d.id));
     } catch (e) {
       setDocProb(`Could not delete that document. ${String(e && e.message || e).slice(0, 200)}`);

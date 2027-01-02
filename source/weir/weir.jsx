@@ -3085,7 +3085,7 @@ function MxMicrosoftLog({ state, onClose, onBack }) {
   const doSave = () => { try { const b = new Blob([asText()], { type: "text/plain" }); const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "Microsoft Log.txt"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); setSaid("Saved"); setTimeout(() => setSaid(""), 2500); } catch (e) { setSaid("Could not save"); } };
   const tb = { height: 32, padding: "0 14px", margin: 0, border: `1px solid ${MX.line}`, borderRadius: 8, backgroundColor: "#fff", color: MX.ink, fontFamily: MX_FONT, fontSize: 13, cursor: "pointer" };
   return jsxs(MxSheet, { label: "Microsoft Log", width: 560, onClose, shut: ["Back to settings", onBack], children: [
-    jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir Central made to Microsoft in the minute before, on the server that handled it." }),
+    jsx("div", { style: { fontSize: 12, color: MX.grey, marginBottom: 10 }, children: "Newest first. Calls in the minute is how many calls Reservoir made to Microsoft in the minute before, on the server that handled it." }),
     rows && rows.length ? jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }, children: [
       jsx("button", { type: "button", onClick: doCopy, style: tb, children: "Copy Log" }),
       jsx("button", { type: "button", onClick: doSave, style: tb, children: "Save As Text File" }),

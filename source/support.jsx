@@ -154,7 +154,7 @@ function SendNoticePane() {
       jsxs("div", { className: "vh-form", children: [
         lbdField("Team Member", jsx("select", { className: "xin", value: to, onChange: (e) => { setTo(e.target.value); setMsg(""); setOk(false); }, children: [jsx("option", { value: "", children: people ? "Choose a person" : "Loading" }, "none"), ...(people || []).map((p) => jsx("option", { value: p.email, children: preferredFull(p.name) }, p.email))] })),
         lbdField("Message", jsx("textarea", { className: "xin xtxt", maxLength: 200, value: text, placeholder: "Short message", onChange: (e) => { setText(e.target.value); setMsg(""); setOk(false); } })),
-        jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Goes to their Reservoir Central notices" }),
+        jsx("span", { className: "vh-msg" + (ok ? " ok" : msg ? " late" : ""), role: msg && !ok ? "alert" : void 0, children: msg || "Goes to their Reservoir notices" }),
         jsxs("div", { className: "xtiles", children: [lbdCancelBtn(clear, busy), lbdMainBtn(busy ? "Sending" : "Send Notice", send, busy || !to || !text.trim())] })
       ] })
     ] }) }) })
