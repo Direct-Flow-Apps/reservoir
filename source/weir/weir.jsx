@@ -342,6 +342,7 @@ function sessionRead() {
 
 function sessionWrite(s) {
   if (FRAMED) { FRAME_SESSION = s; return; }
+  if (!s) savedWipe();
   kept.set(SESSION_KEY, s ? JSON.stringify(s) : null);
 }
 
@@ -386,6 +387,7 @@ async function signOut() {
   sessionWrite(null);
   sleepWrite(false);
   idleWrite(0);
+  await savedWipe();
   try { const { app } = await loadMsal(); if (app.clearCache) await app.clearCache(); } catch (e) { /* nothing cached */ }
   let back = window.location.origin + "";
   back += "";
@@ -1286,6 +1288,85 @@ var mxViewType = (name) => MX_VIEW_TYPES[(String(name).toLowerCase().match(/\.([
 
 var mxWindowSpot = () => `popup=yes,width=1000,height=800,left=${Math.round((window.screenX || 0) + ((window.outerWidth || 1000) - 1000) / 2)},top=${Math.round((window.screenY || 0) + ((window.outerHeight || 800) - 800) / 2)}`;
 
+// THE SAVED MAILBOX. Folders, email lists and opened emails as this device last saw them, kept in the browser's own database. A screen shows the saved copy at once and the server's fresh answer follows. It belongs to one signed in person and is wiped on sign out.
+var SAVED_DB = "weir-mail", SAVED_EMAILS = 500, SAVED_EMAIL_SIZE = 2000000, SAVED_WAIT = 1500;
+
+var SAVED = { db: null, opening: null, lists: new Map() };
+
+var savedDone = (req) => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
+
+var savedTable = (mode) => SAVED.db.transaction("s", mode).objectStore("s");
+
+var savedIsEmail = (key) => key.startsWith("msg|");
+
+var savedListKey = (box, folder, filter) => `list|${box}|${folder}|${filter}`;
+
+// Opens the saved copy for this person. Folders and lists are read into memory so they can be drawn straight away; emails are read when opened. Another person's copy is cleared, and the oldest emails go past the limit. It never holds up the start for long.
+function savedOpen(owner) {
+  if (FRAMED || !window.indexedDB) return Promise.resolve();
+  SAVED.opening = SAVED.opening || (async () => {
+    try {
+      const open = indexedDB.open(SAVED_DB, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("s").createIndex("at", "at");
+      SAVED.db = await savedDone(open);
+      if (await savedDone(savedTable("readonly").get("owner")) !== owner) {
+        await savedDone(savedTable("readwrite").clear());
+        await savedDone(savedTable("readwrite").put(owner, "owner"));
+      }
+      const keys = (await savedDone(savedTable("readonly").getAllKeys())).filter((k) => k !== "owner" && !savedIsEmail(k));
+      const table = savedTable("readonly");
+      await Promise.all(keys.map((k) => savedDone(table.get(k)).then((v) => { if (v) SAVED.lists.set(k, v.data); })));
+      let over = await savedDone(savedTable("readonly").index("at").count()) - SAVED_EMAILS;
+      if (over > 0) savedTable("readwrite").index("at").openCursor().onsuccess = (e) => { const c = e.target.result; if (c && over-- > 0) { c.delete(); c.continue(); } };
+    } catch (e) { /* Weir works without a saved copy */ }
+  })();
+  return Promise.race([SAVED.opening, new Promise((ok) => setTimeout(ok, SAVED_WAIT))]);
+}
+
+var savedList = (key) => SAVED.lists.get(key) || null;
+
+async function savedEmail(key) {
+  try { const v = SAVED.db && await savedDone(savedTable("readonly").get(key)); return v ? v.data : null; } catch (e) { return null; }
+}
+
+// Keeps one answer from the server. Nothing is kept once the session has gone.
+function savedPut(key, data) {
+  if (FRAMED || !sessionRead()) return;
+  if (!savedIsEmail(key)) SAVED.lists.set(key, data);
+  else if (String(data.body || "").length > SAVED_EMAIL_SIZE) return;
+  try { if (SAVED.db) savedTable("readwrite").put(savedIsEmail(key) ? { data, at: Date.now() } : { data }, key); } catch (e) { /* full or closed: the server still has it */ }
+}
+
+function savedDrop(key) {
+  SAVED.lists.delete(key);
+  try { if (SAVED.db) savedTable("readwrite").delete(key); } catch (e) { /* closed */ }
+}
+
+// A change made here (read, flagged, tagged, moved away) is made to the saved copy too, so it does not come back for a moment the next time it is shown.
+function savedChange(box, msg, patch) {
+  SAVED.lists.forEach((r, key) => {
+    if (!key.startsWith(`list|${box}|`) || !(r.messages || []).some((m) => m.id === msg)) return;
+    savedPut(key, { ...r, messages: patch.gone ? r.messages.filter((m) => m.id !== msg) : r.messages.map((m) => m.id === msg ? { ...m, ...patch } : m) });
+  });
+  const key = `msg|${box}|${msg}`;
+  if (patch.gone) return savedDrop(key);
+  savedEmail(key).then((r) => { if (r) savedPut(key, { ...r, ...patch }); });
+}
+
+// A mailbox this person can no longer see leaves the device.
+function savedKeepBoxes(ids) {
+  [...SAVED.lists.keys()].forEach((k) => { if (!ids.includes(k.split("|")[1])) savedDrop(k); });
+}
+
+// Everything saved goes. Used whenever the session ends.
+async function savedWipe() {
+  SAVED.lists.clear();
+  try {
+    if (SAVED.db) await savedDone(savedTable("readwrite").clear());
+    else if (window.indexedDB) indexedDB.deleteDatabase(SAVED_DB);
+  } catch (e) { /* the next person's start clears it */ }
+}
+
 var mailApi = {
   boxes() {
 
@@ -1293,13 +1374,13 @@ var mailApi = {
   },
   folders(id) {
 
-    return api(`/api/mail/local/folders?id=${encodeURIComponent(id)}`);
+    return api(`/api/mail/local/folders?id=${encodeURIComponent(id)}`).then((r) => { if (r && r.ok) savedPut(`folders|${id}`, r); return r; });
   },
   box(id, o) {
     const x = o || {};
 
     const qs = `id=${encodeURIComponent(id)}&folder=${encodeURIComponent(x.folder || "inbox")}&top=${x.top || 40}` + (x.filter ? `&filter=${encodeURIComponent(x.filter)}` : "") + (x.q ? `&q=${encodeURIComponent(x.q)}` : "") + (x.cursor ? `&cursor=${encodeURIComponent(x.cursor)}` : "") + (x.scope ? `&scope=${encodeURIComponent(x.scope)}` : "");
-    return api(`/api/mail/${x.q ? "" : "local/"}box?${qs}`);
+    return api(`/api/mail/${x.q ? "" : "local/"}box?${qs}`).then((r) => { if (r && r.ok && !x.q && !x.cursor) savedPut(savedListKey(id, x.folder || "inbox", x.filter || "all"), r); return r; });
   },
   count(id) {
 
@@ -1311,7 +1392,7 @@ var mailApi = {
   },
   message(id, msg, view) {
 
-    return api(`/api/mail/local/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`);
+    return api(`/api/mail/local/message?id=${encodeURIComponent(id)}&msg=${encodeURIComponent(msg)}${view ? "&view=1" : ""}`).then((r) => { if (r && r.ok) savedPut(`msg|${id}|${msg}`, r); else savedDrop(`msg|${id}|${msg}`); return r; });
   },
   categories(id) {
 
@@ -3201,25 +3282,32 @@ function MailMessage({ box, msgId, folder, onBack, onChanged, onCompose, onOpenO
   const lf = listed ? listed.flag || "" : null, lr = listed ? !!listed.read : null, lc = listed ? (listed.categories || []).join("\n") : null;
   useEffect(() => { if (!listed) return; setFlag(lf); setRead(lr); setMine(listed.categories || []); }, [lf, lr, lc]);
   useEffect(() => {
-    let live = true;
+    let live = true, answered = false, shown = false;
     setBusy(true);
     setErr("");
-    mailApi.message(box, msgId, true).then((r) => {
-      if (!live) return;
+    const put = (r) => {
       setRes(r);
       setBusy(false);
+      if (!r || !r.ok) return;
+      setMine(r.categories || []);
+      setFlag(r.flag || "");
+      setNotes(r.notes || []);
+      setUoff(!!r.urgentOff);
+    };
+    // The saved copy of this email goes up first. The server's answer replaces it, and only that answer marks it read.
+    savedEmail(`msg|${box}|${msgId}`).then((had) => { if (live && !answered && had) { shown = true; put(had); setRead(!!had.read); } });
+    mailApi.message(box, msgId, true).then((r) => {
+      answered = true;
+      if (!live) return;
+      put(r);
       if (r && r.ok) {
-        setMine(r.categories || []);
-        setFlag(r.flag || "");
-        setNotes(r.notes || []);
-        setUoff(!!r.urgentOff);
         if (r.imid) onChanged(msgId, { imid: r.imid, note: (r.notes || []).length, noteFlash: !!r.noteFlash, uoff: !!r.urgentOff, ub: /\burgent\b/i.test(mxPlain(r.body)) });
         const first = MX_CUR !== msgId && !MX_KEEP[msgId];
         MX_CUR = msgId;
         setRead(!!r.read || (first && mxPref("markRead")));
         if (!r.read && first && mxPref("markRead")) { mailApi.act("read", { id: box, msg: msgId, read: true }).catch(() => {}); onChanged(msgId, { read: true }); }
       }
-    }).catch((e) => { if (live) { setErr(mxWhy(e)); setBusy(false); } });
+    }).catch((e) => { answered = true; if (live && !shown) { setErr(mxWhy(e)); setBusy(false); } });
     return () => { live = false; };
   }, [box, msgId]);
   useEffect(() => {
@@ -4220,11 +4308,12 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
     const t = setInterval(() => setPops((c) => c.some((p) => p.pp.win.closed) ? c.filter((p) => !p.pp.win.closed) : c), 500);
     return () => clearInterval(t);
   }, [pops.length]);
-  const [id, setId] = useState(initial || "");
-  const [catMap, setCatMap] = useState({});
-  const [catMgr, setCatMgr] = useState(false);
   const boxFilter = (b) => personalOnly ? b.personal : (!b.reservoirOnly);
   const firstBoxId = (list) => (list.find((b) => b.personal) || list.find((b) => b.unread > 0) || list[0] || {}).id || "";
+  // The mailbox opens straight away from the tiles kept on this device; the server's answer follows.
+  const [id, setId] = useState(() => initial || (firstMsg ? "" : firstBoxId(mxBoxesLoad().filter(boxFilter))));
+  const [catMap, setCatMap] = useState({});
+  const [catMgr, setCatMgr] = useState(false);
   const [boxes, setBoxes] = useState(() => mxBoxesLoad().filter(boxFilter));
   const boxesRef = useRef([]);
   boxesRef.current = boxes;
@@ -4254,18 +4343,16 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
   const [view, setView] = useState(firstMsg ? { kind: "msg", id: firstMsg } : { kind: "list" });
   useEffect(() => {
     let live = true;
-    mailApi.boxes().then((r) => { if (!live) return; const list = takeBoxes(r) || boxesRef.current; if (r && r.targets) setTargets(r.targets); if (!id) { if (list.length) setId(firstBoxId(list)); else { setErr("Weir could not load the mailboxes. It will try again."); setBusy(false); } } }).catch((e) => { if (live && !id && !boxesRef.current.length) { setErr(mxWhy(e)); setBusy(false); } else if (live && !id) setId(firstBoxId(boxesRef.current)); });
+    mailApi.boxes().then((r) => { if (!live) return; const list = takeBoxes(r) || boxesRef.current; if (r && r.boxes && r.boxes.length) savedKeepBoxes(r.boxes.map((b) => b.id)); if (r && r.targets) setTargets(r.targets); if (!idRef.current) { if (list.length) setId(firstBoxId(list)); else { setErr("Weir could not load the mailboxes. It will try again."); setBusy(false); } } }).catch((e) => { if (live && !id && !boxesRef.current.length) { setErr(mxWhy(e)); setBusy(false); } else if (live && !id) setId(firstBoxId(boxesRef.current)); });
     return () => { live = false; };
   }, []);
-  // What each mailbox last showed: its folders and its inbox list. A mailbox tile puts these on screen at once and the server's fresh answer follows, so the folders and the list are never rubbed out.
-  const seen = useRef({});
-  const seenOf = (box) => seen.current[box] || (seen.current[box] = { folders: null, inbox: null });
   const idRef = useRef(id);
   idRef.current = id;
-  // Folders as the server gives them: remembered for their mailbox, and shown when that mailbox is the one on screen.
-  const takeFolders = (box) => (r) => { if (!r || !r.ok) return; const list = r.folders || []; seenOf(box).folders = list; if (idRef.current === box) setFolders(list); };
+  // Folders: the saved copy shows at once, and the server's answer is shown when its mailbox is still the one on screen.
+  const savedFolders = (box) => (savedList(`folders|${box}`) || {}).folders || [];
+  const takeFolders = (box) => (r) => { if (r && r.ok && idRef.current === box) setFolders(r.folders || []); };
   const reloadFolders = () => mailApi.folders(id).then(takeFolders(id)).catch(() => {});
-  useEffect(() => { if (id) reloadFolders(); }, [id]);
+  useEffect(() => { if (id) { setFolders(savedFolders(id)); reloadFolders(); } }, [id]);
   const quiet = useRef(false);
   // After a change of folder, the first list to arrive goes back to its top.
   const landed = () => { if (switching.current) { switching.current = false; idxRef.current = 0; if (wide) setView({ kind: "list" }); } };
@@ -4318,7 +4405,10 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
       })();
       return () => { live = false; };
     }
-    mailApi.box(id, { folder, top, filter: filter === "all" ? "" : filter, q: asked }).then((r) => { if (live && asked && r && r.ok && r.next) (async () => { let nx = r.next, n = 0; try { while (live && nx && n < 40) { n++; let more = null; try { more = await mailApi.box(id, { folder, top, q: asked, cursor: nx }); } catch (e) { break; } if (!live || !more || !more.ok) break; setRes((prev) => { if (!prev || !prev.ok) return prev; const have = new Set((prev.messages || []).map((m) => m.id)); const add = (more.messages || []).filter((m) => !have.has(m.id)); return { ...prev, messages: (prev.messages || []).concat(mxHeld({ messages: add }).messages).sort(newest) }; }); nx = more.next || ""; } } finally { if (live) setSearchMore(false); } })(); else if (live) setSearchMore(false); if (r && r.ok && folder === "inbox" && filter === "all" && !asked) seenOf(id).inbox = r; if (live) { setRes(mxHeld(r)); setBusy(false); landed(); } }).catch((e) => { if (live) setSearchMore(false); if (live && !silent) { setErr(mxWhy(e)); setBusy(false); } });
+    // The saved copy of this list goes up first. When it is showing, a failed fetch leaves it there.
+    const had = !silent && !asked ? savedList(savedListKey(id, folder, filter)) : null;
+    if (had) { setRes(mxHeld(had)); setBusy(false); landed(); }
+    mailApi.box(id, { folder, top, filter: filter === "all" ? "" : filter, q: asked }).then((r) => { if (live && asked && r && r.ok && r.next) (async () => { let nx = r.next, n = 0; try { while (live && nx && n < 40) { n++; let more = null; try { more = await mailApi.box(id, { folder, top, q: asked, cursor: nx }); } catch (e) { break; } if (!live || !more || !more.ok) break; setRes((prev) => { if (!prev || !prev.ok) return prev; const have = new Set((prev.messages || []).map((m) => m.id)); const add = (more.messages || []).filter((m) => !have.has(m.id)); return { ...prev, messages: (prev.messages || []).concat(mxHeld({ messages: add }).messages).sort(newest) }; }); nx = more.next || ""; } } finally { if (live) setSearchMore(false); } })(); else if (live) setSearchMore(false); if (live) { setRes(mxHeld(r)); setBusy(false); landed(); } }).catch((e) => { if (live) setSearchMore(false); if (live && !silent && !had) { setErr(mxWhy(e)); setBusy(false); } });
     return () => { live = false; };
   }, [id, folder, top, filter, asked, scope, tick]);
   const countsAsked = useRef(false);
@@ -4359,7 +4449,7 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
   const msgs = exactTest ? msgsExact.concat(msgsLoose) : msgsSorted;
   const here = folders.find((f) => f.id === folder);
   const out = /^(sentitems|drafts|outbox)$/.test(folder);
-  const changed = (msg, patch) => { mxHold(msg, patch); if (patch.gone) mxGoneAdd(msg); setRes((r) => r && r.messages ? { ...r, messages: patch.gone ? r.messages.filter((m) => m.id !== msg) : r.messages.map((m) => m.id === msg ? { ...m, ...patch } : m) } : r); };
+  const changed = (msg, patch) => { mxHold(msg, patch); if (patch.gone) mxGoneAdd(msg); savedChange(id, msg, patch); setRes((r) => r && r.messages ? { ...r, messages: patch.gone ? r.messages.filter((m) => m.id !== msg) : r.messages.map((m) => m.id === msg ? { ...m, ...patch } : m) } : r); };
   // Opening an unread email marks it read on the list and takes one off the tile count straight away.
   // An Inbox email has just been read: the count on this mailbox's tile drops by one straight away.
   const oneRead = () => { if (folder === "inbox") setBoxes((bs) => bs.map((b) => b.id === id ? { ...b, unread: Math.max(0, (b.unread || 0) - 1) } : b)); };
@@ -4376,9 +4466,8 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
     onBack();
   };
   back.root = view.kind === "list" || (wide && view.kind === "msg");
-  // A mailbox tile shows that mailbox's inbox. What the mailbox last showed goes on screen at once, and the server is asked every time, the tile already showing included, so nothing waits on the background refresh.
+  // A mailbox tile shows that mailbox's inbox. The saved copy goes on screen at once, and the server is asked every time, the tile already showing included, so nothing waits on the background refresh.
   const pickBox = (v) => {
-    const had = seenOf(v);
     quiet.current = false;
     setNotice(""); setQ(""); setSearching(false);
     setTick((n) => n + 1);
@@ -4386,17 +4475,18 @@ function EmailBoxInner({ initial, initialFolder, openMsg: firstMsg, onBack, pers
     if (v === id && folder === "inbox" && filter === "all" && !asked) return reloadFolders();
     idxRef.current = 0;
     setId(v); setFolder("inbox"); setFilter("all"); setTop(mxBaseTop("inbox")); setAsked("");
-    setFolders(had.folders || []); setRes(had.inbox ? mxHeld(had.inbox) : null); setView({ kind: "list" });
+    const inbox = savedList(savedListKey(v, "inbox", "all"));
+    setFolders(savedFolders(v)); setRes(inbox ? mxHeld(inbox) : null); setView({ kind: "list" });
     if (v === id) reloadFolders();
   };
-  // Once the first list is up, the other mailboxes' folders and inboxes are read once in the background, so the first visit to each has something to show.
+  // Once the first list is up, the other mailboxes' folders and inboxes are read and saved once in the background, so the first visit to each has something to show.
   const warmed = useRef(false);
   useEffect(() => {
     if (warmed.current || !id || !res || !res.ok || !tileBoxes.length) return;
     warmed.current = true;
     tileBoxes.filter((b) => b.id !== id).forEach((b) => {
-      mailApi.folders(b.id).then(takeFolders(b.id)).catch(() => {});
-      mailApi.box(b.id, { folder: "inbox", top: mxBaseTop("inbox") }).then((r) => { if (r && r.ok && !seenOf(b.id).inbox) seenOf(b.id).inbox = r; }).catch(() => {});
+      mailApi.folders(b.id).catch(() => {});
+      mailApi.box(b.id, { folder: "inbox", top: mxBaseTop("inbox") }).catch(() => {});
     });
   }, [id, res, boxes]);
   // Changing folder keeps the list and the open email on screen until the new folder arrives, then opens its newest email.
@@ -4967,6 +5057,7 @@ function WeirApp() {
           sleepWrite(false);
           if (!last || onDesktopNow()) idleWrite(Date.now());
         }
+        await savedOpen(`${s.email || ""}|${s.tier || ""}`);
         if (live) setAuth({ status: "in", tier: s.tier, name: s.name || "" });
       } catch (e) {
         console.error("Sign in failed", e);
