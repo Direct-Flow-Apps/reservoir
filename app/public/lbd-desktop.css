@@ -666,7 +666,7 @@ body.lbd-updates-open .sx .shortcuts .tile.on{background:var(--lbd-ft-bg);border
 .sx .lbd-menubar-alerts{position:absolute;left:0;right:0;top:100%;margin-top:6px;padding:0 10px;display:flex;gap:2px;pointer-events:none}
 .sx .lbd-menubar-alerts>div{flex:1 1 0;min-width:0;padding:0 12px;display:flex;flex-direction:column;gap:6px}
 .sx .lbd-menubar-alerts span{display:block;height:4px;border-radius:2px}
-/* Overdue lines: Critical Red, stacked under the accent alert line (first at 24 hours waiting, second at 48), same size and weight and the same gap as the accent line has to the menu bar; both blink from 48 hours */
+/* Overdue line: Critical Red, under the accent alert line from 24 hours waiting, same size and weight and the same gap as the accent line has to the menu bar; it blinks */
 .sx .lbd-menubar-alerts span.late{background:var(--lbd-critical-red)}
 .sx .lbd-menubar-alerts span.blink{animation:var(--lbd-blink)}
 /* Phone: the app footer does the navigation, so the bar is not drawn */

@@ -1018,7 +1018,7 @@ async function sandboxState(env) {
   try { const r = await env.DB.prepare("SELECT state FROM sandbox_seed WHERE id = 1").first(); const s = r && r.state ? JSON.parse(r.state) : null; return s ? { phase: s.phase, table: s.tables ? s.tables[s.ti] || null : null, tables: s.tables ? s.tables.length : 0, done: s.ti || 0, rows: s.copied, errors: s.errors || [], passes: s.passes || 0 } : { phase: "not started" }; } catch (e) { return { phase: "not started" }; }
 }
 
-const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w135";
+const WORKER_BUILD = "Reservoir-Worker-2027.01.02-w136";
 // ---- Xero connection (OAuth2 web app). Secrets: XERO_CLIENT_SECRET. Optional vars: XERO_CLIENT_ID, XERO_REDIRECT, XERO_SCOPES ----
 const XERO_CLIENT_ID_DEFAULT = "6387204C4C394207A0C825A12FB86975";
 const XERO_REDIRECT_DEFAULT = "https://reservoir-api.directflow.workers.dev/api/xero/callback";
@@ -5109,19 +5109,20 @@ const MAILBOXES = [
 ];
 const mailAddress = (env, b) => String((env && env["MAILBOX_" + b.id.toUpperCase()]) || b.address).toLowerCase();
 const mailAllowed = (b, user) => b.who && !(b.who.includes(String(user.email || "").toLowerCase()) || (hasAccess(user, "Access1") && /^tayler/i.test(String(user.email || "")))) ? false : b.only ? (b.only.includes(String(user.email || "").toLowerCase()) || (b.id === "tayler" && hasAccess(user, "Access1") && (/^tayler/i.test(String(user.email || "")) || /^tayler\b/i.test(String(user.name || ""))))) : hasAccess(user, b.lowest);
-// The Operations Overview email card: every email still in the inbox is outstanding until it is moved out. Each figure counts the emails older than that age, so an older email is in every younger figure too. A read that cannot reach the end of the inbox is an error, never a short count.
-const JOBS_MAIL_AGES = [["h24", 24], ["h48", 48], ["h72", 72], ["w1", 168], ["w2", 336]];
+// The Operations Overview email card: every email still in the inbox is outstanding until it is moved out. Each one is counted once, in the age band it is in now; a band is named by the age in hours it starts at. A read that cannot reach the end of the inbox is an error, never a short count.
+const JOBS_MAIL_BANDS = [["h0", 0], ["h24", 24], ["h48", 48], ["h72", 72], ["w1", 168], ["w2", 336]];
 async function jobsMailAges(env, address, now) {
-  const counts = Object.fromEntries(JOBS_MAIL_AGES.map(([k]) => [k, 0]));
-  const youngest = new Date(now - JOBS_MAIL_AGES[0][1] * 3600000).toISOString();
-  let next = `/users/${encodeURIComponent(address)}/mailFolders/inbox/messages?$select=receivedDateTime&$filter=${encodeURIComponent(`receivedDateTime le ${youngest}`)}&$top=500`;
+  const counts = Object.fromEntries(JOBS_MAIL_BANDS.map(([k]) => [k, 0]));
+  let next = `/users/${encodeURIComponent(address)}/mailFolders/inbox/messages?$select=receivedDateTime&$top=500`;
   for (let page = 0; next && page < 20; page++) {
     const res = await graphFetch(env, next);
     if (!res.ok) throw new Error("graph " + res.status);
     const j = await res.json();
     for (const m of j.value || []) {
       const age = (now - Date.parse(m.receivedDateTime)) / 3600000;
-      for (const [k, hours] of JOBS_MAIL_AGES) if (age >= hours) counts[k]++;
+      let band = JOBS_MAIL_BANDS[0][0];
+      for (const [k, hours] of JOBS_MAIL_BANDS) if (age >= hours) band = k;
+      counts[band]++;
     }
     next = j["@odata.nextLink"] || "";
   }

@@ -1,4 +1,5 @@
-// Reservoir-Core-2027.01.02-v6
+// Reservoir-Core-2027.01.02-v7
+// log Reservoir-Core-2027.01.02-v7: Single blinking red alert line from 24 hours, email ages counted once each, Task Statuses
 // log Reservoir-Core-2027.01.02-v6: Operations menu alert line for its badges, Job Checks from 16.12.2026, trade break skipped as business days
 // log Reservoir-Core-2027.01.02-v5: Save to OneDrive removed: the button, its screen, the OneDrive icon and the server routes behind it are gone from Weir
 // log Reservoir-Core-2027.01.02-v4: Reservoir Central reads Reservoir everywhere
@@ -1573,14 +1574,12 @@ export function todayISO() {
 // How many items each department has waiting for the office, set on every render of the app. A flashing bar sits under the department's icon in every menu while it is above zero.
 export var DEPT_ALERT = {};
 
-// The full timestamp of the oldest item each department has waiting, set with DEPT_ALERT on every render. The alert lines under the menu icons turn red from it: one red line once the oldest item is at least 24 hours old, a second once it is at least 48 hours old (then both blink).
+// The full timestamp of the oldest item each department has waiting, set with DEPT_ALERT on every render. A red alert line blinks under the menu icon once the oldest item is at least 24 hours old.
 export var DEPT_SINCE = {};
 
-export function lbdAlertLevel(since) {
+export function lbdAlertLate(since) {
   const ms = lbdStampMs(since);
-  if (ms === null) return 0;
-  const hours = (Date.now() - ms) / 3600000;
-  return hours >= 48 ? 2 : hours >= 24 ? 1 : 0;
+  return ms !== null && Date.now() - ms >= 24 * 3600000;
 }
 
 // The moment a full timestamp (date and time) records, in milliseconds, or null for anything without a time.
@@ -3229,7 +3228,7 @@ export function LbdMenuBar({ nav, self, onSelf, narrow }) {
       const on = it.id === self;
       return jsx("button", { type: "button", className: on ? "selected" : "", "aria-label": it.label, "aria-current": on ? "page" : void 0, title: it.label, onClick: () => { if (!on) nav.onPick(it.id); else if (onSelf) onSelf(); }, onContextMenu: (e) => openMenu(e, it.id), children: jsx(iconLibrary(lbdMenuIconName(it.id)), { className: "sx-icon" }) }, it.id);
     }) }),
-    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => { const lvl = DEPT_ALERT[it.id] > 0 ? lbdAlertLevel(DEPT_SINCE[it.id]) : 0; return jsx("div", { children: DEPT_ALERT[it.id] > 0 ? [jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }, "a"), lvl >= 1 ? jsx("span", { className: lvl >= 2 ? "late blink" : "late" }, "r1") : null, lvl >= 2 ? jsx("span", { className: "late blink" }, "r2") : null] : null }, it.id); }) }),
+    jsx("div", { className: "lbd-menubar-alerts", "aria-hidden": "true", children: items.map((it) => jsx("div", { children: DEPT_ALERT[it.id] > 0 ? [jsx("span", { style: { backgroundColor: navAccentColour(it.id) } }, "a"), lbdAlertLate(DEPT_SINCE[it.id]) ? jsx("span", { className: "late blink" }, "r") : null] : null }, it.id)) }),
     menu ? [jsx("div", { className: "lbd-top-shield", onClick: () => setMenu(null), onContextMenu: (e) => { e.preventDefault(); setMenu(null); } }, "s"), jsxs("div", { className: "lbd-menubar-menu", role: "menu", style: { left: menu.x, top: menu.y }, children: [
       menuRow("Back", () => window.history.back()),
       menuRow("Reload", () => window.location.reload()),

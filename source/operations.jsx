@@ -314,18 +314,15 @@ function OperationsDashboard({ nav, bell, onAvatar, counts, onChanged }) {
   });
   const rightHead = jsx("section", { className: "surface lbd-blank-card lbd-rhead", "aria-label": "Overview", children: jsx("div", { className: "card-heading", children: jsxs("div", { className: "heading-label", children: [jsx(iconLibrary("Gauge"), { className: "sx-icon", strokeWidth: 1.2, absoluteStrokeWidth: true }), jsx("div", { children: jsx("h2", { children: "Operations Overview" }) })] }) }) });
   const ST_ROWS = [["returnClient", "Return Trip Client"], ["returnDfp", "Return Trip DFP"], ["waitingClient", "Waiting for Client"], ["waitingDfp", "Waiting for DFP"], ["reschedule", "Reschedule Required"]];
-  const JM_ROWS = [["h24", "Over 24 Hours", "chartreuse"], ["h48", "Over 48 Hours", "bumblebee"], ["h72", "Over 72 Hours", "dfp-orange"], ["w1", "Over 1 Week", "critical-red"], ["w2", "Over 2 Weeks", "critical-red"]];
-  // Four cards in two rows of two, between the header and Team Availability. The top left one counts the emails still in the DFP Jobs inbox by age, the bottom left one the AroFlo statuses, the top right one the scheduled jobs not yet checked. The bottom right one is blank.
+  const JM_ROWS = [["h0", "Under 24 Hours", "chartreuse"], ["h24", "24 to 48 Hours", "bumblebee"], ["h48", "48 to 72 Hours", "dfp-orange"], ["h72", "72 Hours to 1 Week", "critical-red"], ["w1", "1 to 2 Weeks", "critical-red"], ["w2", "Over 2 Weeks", "critical-red"]];
+  // Four cards in two rows of two, between the header and Team Availability. The top left one counts the emails still in the DFP Jobs inbox by age, the bottom left one the task statuses, the top right one the scheduled jobs not yet checked. The bottom right one is blank.
   const stCount = (k) => st === null ? "..." : st === false ? "n/a" : st[k];
-  const stCard = jsxs("section", { className: "surface lbd-blank-card xoc st-card", "aria-label": "AroFlo Statuses", children: [
-    jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("ClipboardCheck")), "AroFlo Statuses"] }),
+  const stCard = jsxs("section", { className: "surface lbd-blank-card xoc st-card", "aria-label": "Task Statuses", children: [
+    jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("ClipboardCheck")), "Task Statuses"] }),
     jsx("div", { className: "xag compact-rows", children: ST_ROWS.map(([k, label]) => jsxs("div", { className: "compact-row", children: [jsx("span", { className: "finance-overview-label", children: label }), jsx("span", { className: "finance-overview-value", children: stCount(k) })] }, k)) })
   ] });
-  // The bar shows how the outstanding emails spread across the ages: each segment is the emails in that age that are not yet in the next one.
-  const mailBar = JM_ROWS.map(([k, , colour], i) => {
-    const slice = jm ? jm[k] - (i + 1 < JM_ROWS.length ? jm[JM_ROWS[i + 1][0]] : 0) : null;
-    return jsx("i", { className: slice === null ? "status-bar-empty" : "jm-" + colour, style: { flex: (slice > 0 ? slice : 1) + " 1 0" } }, k);
-  });
+  // The bar shows how the outstanding emails spread across the ages: one segment for each age, sized by its emails.
+  const mailBar = JM_ROWS.map(([k, , colour]) => jsx("i", { className: jm ? "jm-" + colour : "status-bar-empty", style: { flex: (jm && jm[k] > 0 ? jm[k] : 1) + " 1 0" } }, k));
   const mailCard = jsxs("section", { className: "surface lbd-blank-card xoc jm-card", "aria-label": "DFP Jobs Emails", children: [
     jsxs("h3", { className: "xh3", children: [lbdIco(iconLibrary("Mail")), "DFP Jobs Emails"] }),
     jsxs("div", { className: "xag compact-rows", children: [
