@@ -1159,7 +1159,7 @@ button.lbd-row{cursor:pointer}
 
 /* SIGN IN SCREENS: the words Jump into the Reservoir on the sign in screen, in the one app font. */
 /* The two logos at the top of the sign in screens: Reservoir, an upright line, DFP. The logos are 65 on the long side. */
-.lbd-signin-logos{--lbd-signin-logo:65px;display:flex;align-items:center;gap:12px;margin-bottom:40px}
+.lbd-signin-logos{--lbd-signin-logo:65px;display:flex;align-items:center;gap:20px;margin-bottom:40px}
 .lbd-signin-logos svg{display:block;flex:none}
 .lbd-signin-logo-res{width:calc(var(--lbd-signin-logo) * 19.79 / 19.88);height:var(--lbd-signin-logo)}
 .lbd-signin-logo-dfp{width:var(--lbd-signin-logo);height:var(--lbd-signin-logo)}
